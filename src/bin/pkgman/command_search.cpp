@@ -53,6 +53,9 @@ static const char* const kLongUsage =
 	"    Only find installed packages.\n"
 	"  -u, --uninstalled-only\n"
 	"    Only find not installed packages.\n"
+	"  -n, --not-required\n"
+	"    List only packages not required by other packages.\n"
+	"    Note: this omits listing \"_source\" and \"_debuginfo\" packages.\n"
 	"  -r, --requirements\n"
 	"    Search packages with <search-string> as requirements.\n"
 	"  -s <scope>, --search-scope=<scope>\n"
@@ -130,6 +133,66 @@ compare_packages(const BSolverPackage* a, const BSolverPackage* b,
 }
 
 
+static void
+trim_version_info(BString& _string)
+{
+	std::string str(_string.String());
+	size_t idx = str.find_first_of("<>=");
+	if (idx != std::string::npos)
+		_string.Truncate(idx);
+}
+
+
+void
+filter_required_packages(const BPackageManager& packageManager, BObjectList<BSolverPackage>& packages)
+{
+	int32 packageCount = packages.CountItems();
+
+	std::set<BString> requirementsSet;
+
+	for (int32 i = 0; i < packageCount; i++) {
+		BSolverPackage* package = packages.ItemAt(i);
+		BObjectList<BPackageResolvableExpression> requiresList;
+		requiresList = package->Info().RequiresList();
+
+		int32 requiresCount = requiresList.CountItems();
+		for (int32 j = 0; j < requiresCount; j++) {
+			BString requires = requiresList.ItemAt(j)->ToString();
+			trim_version_info(requires);
+			requirementsSet.insert(requires);
+		}
+	}
+
+	BObjectList<BSolverPackage> notRequiredPackages;
+
+	for (int32 i = 0; i < packageCount; i++) {
+		BSolverPackage* package = packages.ItemAt(i);
+		BObjectList<BPackageResolvable> providesList;
+		providesList = package->Info().ProvidesList();
+
+		// these are never "required".
+		if (package->Name().EndsWith("_source") || package->Name().EndsWith("_debuginfo"))
+			continue;
+
+		bool isRequired = false;
+		int32 providesCount = providesList.CountItems();
+		for (int32 j = 0; j < providesCount; j++) {
+			BString provides = providesList.ItemAt(j)->ToString();
+			trim_version_info(provides);
+			if (requirementsSet.find(provides) != requirementsSet.end()) {
+				isRequired = true;
+				break;
+			}
+		}
+
+		if (!isRequired)
+			notRequiredPackages.AddItem(package);
+	}
+
+	packages = notRequiredPackages;
+}
+
+
 int
 SearchCommand::Execute(int argc, const char* const* argv)
 {
@@ -138,12 +201,14 @@ SearchCommand::Execute(int argc, const char* const* argv)
 	bool nameOnly = false;
 	bool fullSearch = false;
 	bool listAll = false;
+	bool listNotRequiredOnly = false;
 	bool details = false;
 	bool requirements = false;
 
 	while (true) {
 		static struct option sLongOptions[] = {
 			{ "all", no_argument, 0, 'a' },
+			{ "not-required", no_argument, 0, 'n' },
 			{ "debug", required_argument, 0, OPTION_DEBUG },
 			{ "details", no_argument, 0, 'D' },
 			{ "help", no_argument, 0, 'h' },
@@ -155,7 +220,7 @@ SearchCommand::Execute(int argc, const char* const* argv)
 		};
 
 		opterr = 0; // don't print errors
-		int c = getopt_long(argc, (char**)argv, "aDhiurs:", sLongOptions, NULL);
+		int c = getopt_long(argc, (char**)argv, "aDhinurs:", sLongOptions, NULL);
 		if (c == -1)
 			break;
 
@@ -189,6 +254,10 @@ SearchCommand::Execute(int argc, const char* const* argv)
 				requirements = true;
 				break;
 
+			case 'n':
+				listNotRequiredOnly = true;
+				break;
+
 			case 's':
 				if (strcmp(optarg, "name") == 0)
 					nameOnly = true;
@@ -205,12 +274,13 @@ SearchCommand::Execute(int argc, const char* const* argv)
 		}
 	}
 
-	// The remaining argument is the search string. Ignored when --all has been
+	// The remaining argument is the search string. Ignored when --all or --not-required has been
 	// specified.
-	if ((!listAll && argc != optind + 1) || (listAll && requirements))
+	if ((!(listAll || listNotRequiredOnly) && argc != optind + 1)
+		|| ((listAll || listNotRequiredOnly) && requirements))
 		PrintUsageAndExit(true);
 
-	const char* searchString = listAll ? "" : argv[optind++];
+	const char* searchString = (listAll || listNotRequiredOnly) ? "" : argv[optind++];
 
 	// create the solver
 	PackageManager packageManager(B_PACKAGE_INSTALLATION_LOCATION_HOME);
@@ -244,6 +314,9 @@ SearchCommand::Execute(int argc, const char* const* argv)
 		printf("No matching packages found.\n");
 		return 0;
 	}
+
+	if (listNotRequiredOnly)
+		filter_required_packages(packageManager, packages);
 
 	// sort packages by name and installation location/repository
 	const BSolverRepository* systemRepository
