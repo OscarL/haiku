@@ -1,0 +1,24 @@
+SubDir HAIKU_TOP src kits network libdnssd ;
+
+UsePrivateHeaders net shared support ;
+
+UseHeaders [ FDirName $(HAIKU_TOP) headers ] : true ;
+
+local architectureObject ;
+for architectureObject in [ MultiArchSubDirSetup ] {
+	on $(architectureObject) {
+		local architecture = $(TARGET_PACKAGING_ARCH) ;
+
+		StaticLibrary <$(architecture)>libdnssd.a :
+			EnumerateDomains.cpp
+			PublishService.cpp
+			ServiceBrowser.cpp
+			ServiceDiscoveryRoster.cpp
+			ServiceResolver.cpp
+			TextRecord.cpp
+			:
+			be shared $(TARGET_NETWORK_LIBS) [ TargetLibstdc++ ]
+			[ dns_sd ]
+			;
+	}
+}
