@@ -1,0 +1,10 @@
+SubDir HAIKU_TOP src apps zeroconfbrowser ;
+
+UsePrivateHeaders shared ;
+
+Application ZeroConfBrowser :
+	ZCBrowserApp.cpp
+	ZCBrowserWindow.cpp
+	
+	: be network libshared.a $(TARGET_LIBSTDC++)
+	;

@@ -1,0 +1,11 @@
+SubDir HAIKU_TOP src apps zeroconfnotifier ;
+
+UsePrivateHeaders shared ;
+
+Application ZeroConfNotifier :
+	PrefWindow.cpp
+	ZeroConfNotifier.cpp
+	ZeroConfNotifierView.cpp
+	
+	: be network libshared.a $(TARGET_LIBSTDC++)
+	;
