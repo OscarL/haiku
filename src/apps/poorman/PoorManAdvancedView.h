@@ -8,6 +8,8 @@
 #ifndef POOR_MAN_ADVANCED_VIEW_H
 #define POOR_MAN_ADVANCED_VIEW_H
 
+#include <CheckBox.h>
+#include <TextControl.h>
 #include <View.h>
 
 #include "StatusSlider.h"
@@ -20,10 +22,18 @@ public:
 			int32			MaxSimultaneousConnections()
 								{ return fMaxConnections->Value(); }
 			void			SetMaxSimutaneousConnections(int32 num);
+
+			bool			AdvertiseValue() { return fZeroConf->Value() == B_CONTROL_ON; }
+			void			SetAdvertiseValue(bool state);
+
+	const	char* 			ServiceName() const { return fServiceName->Text(); }
+			void			SetServiceName(const char* name) { fServiceName->SetText(name); }
 private:
 			// Advanced Tab
 			// Connections Options
 			StatusSlider*	fMaxConnections;
+			BTextControl*	fServiceName;
+			BCheckBox*		fZeroConf;
 };
 
 #endif

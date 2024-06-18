@@ -25,6 +25,7 @@
 #include <MenuItem.h>
 #include <OS.h>
 #include <Path.h>
+#include <net/dns_sd/PublishService.h>
 #include <ScrollBar.h>
 #include <ScrollView.h>
 #include <StringView.h>
@@ -51,7 +52,8 @@ PoorManWindow::PoorManWindow(BRect frame)
 	fHits(0),
 	fPrefWindow(NULL),
 	fLogFile(NULL),
-	fServer(NULL)
+	fServer(NULL),
+	fPublish(NULL)
 {
 	//preferences init
 	fWebDirectory.SetTo(STR_DEFAULT_WEB_DIRECTORY);
@@ -63,6 +65,8 @@ PoorManWindow::PoorManWindow(BRect frame)
 	fLogPath.SetTo("");
 
 	fMaxConnections = (int16)32;
+	fAdvertiseService = false;
+	fAdvertiseName.SetTo("PoorMan");
 
 	fIsZoomed = true;
 	fLastWidth = 318.0f;
@@ -156,12 +160,14 @@ PoorManWindow::PoorManWindow(BRect frame)
 }
 
 
+
 PoorManWindow::~PoorManWindow()
 {
 	delete fServer;
 	delete fLogFile;
 	pthread_rwlock_destroy(&fLogFileLock);
 }
+
 
 
 void
@@ -277,6 +283,10 @@ PoorManWindow::MessageReceived(BMessage* message)
 			}
 
 			break;
+		}
+		case MSG_PUBLISH:
+		{
+			// ToDo: Log content of reply message?
 		}
 		default:
 			BWindow::MessageReceived(message);
@@ -618,6 +628,10 @@ PoorManWindow::ReadSettings()
 	//advance tab
 	if (m.FindInt16("fMaxConnections", &fMaxConnections) != B_OK)
 		fMaxConnections = (int16)32;
+	if (m.FindBool("advertise_service", &fAdvertiseService) != B_OK)
+		fAdvertiseService = false;
+	if (m.FindString("advertise_name", &fAdvertiseName) != B_OK)
+		fAdvertiseName.SetTo("PoorMan");
 
 	//windows' position and size
 	if (m.FindRect("frame", &fFrame) != B_OK)
@@ -648,6 +662,7 @@ PoorManWindow::ReadSettings()
 }
 
 
+
 status_t
 PoorManWindow::SaveSettings()
 {
@@ -667,6 +682,8 @@ PoorManWindow::SaveSettings()
 
 	//advance tab
 	m.AddInt16("fMaxConnections", fMaxConnections);
+	m.AddBool("advertise_service", fAdvertiseService);
+	m.AddString("advertise_name", fAdvertiseName);
 
 	//windows' position and size
 	m.AddRect("frame", fFrame);
@@ -706,6 +723,16 @@ PoorManWindow::StartServer()
 	UpdateStatusLabelAndMenuItem();
 	poorman_log(B_TRANSLATE("done.\n"), false, NULL, GREEN);
 
+	if (!fAdvertiseService)
+		return B_OK;
+	
+	fPublish = new BPublishService(true, 0, fAdvertiseName, "_http._tcp",
+		"local", NULL, htons(80), NULL, new BMessage(MSG_PUBLISH), this);
+	if (fPublish->InitCheck() != B_OK) {
+		delete fPublish;
+		fPublish = NULL;
+	}
+
 	return B_OK;
 }
 
@@ -718,6 +745,8 @@ PoorManWindow::StopServer()
 
 	poorman_log(B_TRANSLATE("Shutting down.\n"));
 	fServer->Stop();
+	delete fPublish;
+	fPublish = NULL;
 	fStatus = false;
 	UpdateStatusLabelAndMenuItem();
 	return B_OK;
@@ -747,4 +776,30 @@ PoorManWindow::SetLogPath(const char* str)
 	}
 
 	fLogPath.SetTo(str);
+}
+
+
+void
+PoorManWindow::SetAdvertiseService(bool on, const char* name)
+{
+	if (name == NULL || *name == '\0')
+		fAdvertiseName.SetTo("PoorMan");
+	else
+		fAdvertiseName.SetTo(name);	
+	
+	if (on) {
+		delete fPublish;
+		fPublish = new BPublishService(true, 0, fAdvertiseName, "_http._tcp",
+			"local", NULL, htons(80), NULL, new BMessage(MSG_PUBLISH), this);
+		if (fPublish->InitCheck() != B_OK) {
+			delete fPublish;
+			fPublish = NULL;
+			return;
+		}
+		fAdvertiseService = true;
+	} else {
+		delete fPublish;
+		fPublish = NULL;
+		fAdvertiseService = false;
+	}
 }

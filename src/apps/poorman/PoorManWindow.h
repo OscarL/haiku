@@ -19,6 +19,7 @@ class BFilePanel;
 class BMessage;
 class BMenuBar;
 class BMenu;
+class BPublishService;
 class BTextView;
 class BStringView;
 class BScrollView;
@@ -130,6 +131,18 @@ public:
 		fMaxConnections = num;
 	}
 
+	bool AdvertiseService() const
+	{
+		return fAdvertiseService;
+	}
+
+	const char* AdvertiseServiceName() const
+	{
+		return fAdvertiseName.String();
+	}
+
+	void SetAdvertiseService(bool on, const char* name);
+
 private:
 	// -------------------------------------------
 	// PoorMan Window Methods
@@ -183,7 +196,9 @@ private:
 	
 	// advanced tab
 			int16			fMaxConnections;
-		
+			bool			fAdvertiseService;
+			BString			fAdvertiseName;
+
 			bool			fIsZoomed;
 			float			fLastWidth;
 			float			fLastHeight;
@@ -197,7 +212,8 @@ private:
 			BFile* 			fLogFile;
 	
 			PoorManServer*	fServer;
-	
+			BPublishService*	fPublish;
+
 			pthread_rwlock_t fLogFileLock;
 };
 

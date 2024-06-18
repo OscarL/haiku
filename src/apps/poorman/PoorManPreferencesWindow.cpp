@@ -136,6 +136,9 @@ PoorManPreferencesWindow::MessageReceived(BMessage* message)
 			win->SetMaxConnections(
 				(int16)fAdvancedView->MaxSimultaneousConnections());
 
+			win->SetAdvertiseService(
+				fAdvancedView->AdvertiseValue(), fAdvancedView->ServiceName());
+
 			if (Lock())
 				Quit();
 			break;

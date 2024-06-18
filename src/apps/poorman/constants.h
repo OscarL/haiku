@@ -31,6 +31,7 @@ const int32 MSG_PREF_LOG_BTN_CREATE_FILE	= 'PLBF';
 const int32 MSG_FILE_PANEL_CREATE_LOG_FILE	= 'oCLF';
 			// Advanced Tab
 const int32 MSG_PREF_ADV_SLD_MAX_CONNECTION = 'PASM';
+const int32 MSG_PREF_ADV_CBX_PUBLISH_SERVICE = 'PAPS';
 
 // BMessage Preferences File
 const uint32 MSG_PREF_FILE = 'pref';
@@ -40,6 +41,8 @@ const uint32 kStartServer = 'strt';
 
 //BMessage for Logger
 const int32 MSG_LOG = 'logg';
+const int32 MSG_PUBLISH = 'publ';
+
 // ------------------------------------------------------
 // PoorMan Window
 extern const char* STR_APP_SIG;
@@ -95,6 +98,8 @@ extern const char* STR_TAB_ADVANCED;
 extern const char* STR_BBX_CONNECTION;
 extern const char* STR_SLD_LABEL;
 extern const char* STR_SLD_STATUS_LABEL;
+extern const char* STR_TXT_SERVICE_NAME;
+extern const char* STR_CBX_ZEROCONF;
 
 extern const char CMD_FILE_SAVE_AS;
 extern const char CMD_FILE_QUIT;

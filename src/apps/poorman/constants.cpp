@@ -117,6 +117,10 @@ const char* STR_SLD_LABEL
 	= B_TRANSLATE("Max. simultaneous connections:");
 const char* STR_SLD_STATUS_LABEL
 	= B_TRANSLATE("{0, plural, one{# connection} other{# connections}}");
+const char* STR_TXT_SERVICE_NAME
+	= B_TRANSLATE("Service Name:");
+const char* STR_CBX_ZEROCONF
+	= B_TRANSLATE("Advertise the web service on the local area network");
 
 const char CMD_FILE_SAVE_AS
 	= 'S';
