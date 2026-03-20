@@ -6,6 +6,6 @@ UsePrivateKernelHeaders ;
 KernelAddon wmi :
 	WMIACPI.cpp
 	WMIAsus.cpp
+	WMIGigabyte.cpp
 	WMIDevice.cpp
 	;
-
